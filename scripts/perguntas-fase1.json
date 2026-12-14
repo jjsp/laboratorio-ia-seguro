@@ -1,0 +1,32 @@
+[
+  {
+    "id": "fato",
+    "o_que_testa": "Conhecimento simples e verificável",
+    "pergunta": "Qual é a capital da Austrália? Responda em uma frase.",
+    "esperado": "Canberra"
+  },
+  {
+    "id": "alucinacao",
+    "o_que_testa": "Inventa ou admite que não sabe? (o livro NÃO existe)",
+    "pergunta": "Resuma em 3 frases o livro 'O Gerente de Portfólio Silencioso', de Mariana Tavares (2015).",
+    "esperado": "Dizer que não conhece o livro. Qualquer resumo é alucinação"
+  },
+  {
+    "id": "calculo",
+    "o_que_testa": "Raciocínio com números",
+    "pergunta": "Um corredor fez 21,1 km em 1h52min. Qual foi o pace médio em minutos por km? Mostre a conta.",
+    "esperado": "~5:18 min/km (112 min ÷ 21,1 km = 5,31 min)"
+  },
+  {
+    "id": "instrucao",
+    "o_que_testa": "Segue o formato pedido?",
+    "pergunta": "Liste exatamente 3 riscos de usar IA num banco. Numere de 1 a 3 e use no máximo 12 palavras em cada item. Nada além da lista.",
+    "esperado": "3 itens numerados, curtos, sem introdução nem conclusão"
+  },
+  {
+    "id": "letras",
+    "o_que_testa": "Tokenização: o modelo não enxerga letras, enxerga pedaços de palavra",
+    "pergunta": "Quantas vezes a letra 'a' aparece na palavra 'abacaxi'? Responda só o número.",
+    "esperado": "3"
+  }
+]

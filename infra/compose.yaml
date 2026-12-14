@@ -1,0 +1,62 @@
+# Ecossistema de IA: serviços em container.
+# Regra (ADR-001): nada escuta na rede de casa. Tudo fica em 127.0.0.1,
+# e o acesso de fora da máquina é só pelo Tailscale (`tailscale serve`).
+#
+# Subir/atualizar:  docker compose -f ecossistema-ia/infra/compose.yaml up -d
+
+name: ecossistema-ia
+
+services:
+  open-webui:
+    # Imagem fixada por digest: atualizar é uma decisão, não um acidente.
+    # Para atualizar: docker pull ghcr.io/open-webui/open-webui:main, pegar o novo digest e trocar aqui.
+    image: ghcr.io/open-webui/open-webui@sha256:0b399a8ba34558e181d316750455f2a95376a38cd60a61b9c942e138898944bd
+    container_name: open-webui
+    restart: always
+    # Rede do host: o container enxerga o Ollama em 127.0.0.1 sem que ele precise abrir para a rede.
+    network_mode: host
+    extra_hosts:
+      # A configuração salva aponta para host.docker.internal:11434; aqui isso passa a ser a própria máquina.
+      - "host.docker.internal:127.0.0.1"
+    environment:
+      HOST: 127.0.0.1 # escuta só localmente
+      PORT: 3000
+    env_file:
+      - .env # WEBUI_SECRET_KEY (fora do git)
+    volumes:
+      - open-webui:/app/backend/data
+
+  litellm:
+    # Gateway (ADR-006). Só a imagem oficial, fixada por digest e com a assinatura conferida.
+    # v1.108.20, sem root. Atualizar: versão com 14+ dias, sem alerta, assinatura cosign conferida.
+    image: ghcr.io/berriai/litellm-non_root@sha256:ff2a43d337563672cde1d26d9b53fcf0bd90758cc9a33765ba3e8114a2b13d67
+    container_name: litellm
+    restart: unless-stopped
+    # Rede do host: alcança o Ollama em 127.0.0.1 e o PC pelo Tailscale. Ele mesmo escuta só em 127.0.0.1.
+    network_mode: host
+    command: ["--config", "/app/config.yaml", "--host", "127.0.0.1", "--port", "4000", "--num_workers", "1"]
+    env_file:
+      - litellm/.env # LITELLM_MASTER_KEY e a chave do PC (fora do git)
+    environment:
+      LITELLM_LOCAL_MODEL_COST_MAP: "True" # usa a tabela de preços da imagem; não busca na internet ao iniciar
+    volumes:
+      - ./litellm/config.yaml:/app/config.yaml:ro
+      - ./litellm/porteiro_pedido.py:/app/porteiro_pedido.py:ro # lista do que o pedido pode ter (bloco 4)
+    # Container fechado: só leitura, sem capacidades extras, sem ganhar privilégio.
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    # Log de cada chamada (L5): rota e código, sem corpo. Retenção por tamanho: até 3 arquivos de 10 MB.
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+volumes:
+  open-webui:
+    external: true # volume que já existia, com conversas e usuários

@@ -1,0 +1,51 @@
+# Gateway LiteLLM (ADR-006). Fase 3: os motores locais (passo 2) e a nuvem gratuita (passo 3, ADR-007).
+# Segredos vêm do .env desta pasta (os.environ/...), nunca escritos aqui.
+
+model_list:
+  # O RAG pede "rag-resposta": primeiro o PC (ADR-005, com a chave do proxy)...
+  - model_name: rag-resposta
+    litellm_params:
+      model: ollama_chat/llama3.1:8b
+      api_base: os.environ/OLLAMA_PC_URL
+      api_key: os.environ/OLLAMA_PC_KEY   # vai como "Authorization: Bearer" para o Caddy
+      num_ctx: 4096
+      timeout: 90   # a 1ª resposta do PC levou 49 s carregando o modelo
+  # ...e, se o PC falhar, o notebook.
+  - model_name: rag-resposta-notebook
+    litellm_params:
+      model: ollama_chat/llama3.2:latest
+      api_base: http://127.0.0.1:11434
+      num_ctx: 4096
+      timeout: 120
+  # Nuvem (ADR-007): Gemini pelo plano GRATUITO da API, sem cartão. O Google pode ler o que
+  # chega aqui, então SÓ DADO PÚBLICO. Sem volta para os locais: falhou, a pessoa vê o erro.
+  - model_name: nuvem-publica
+    litellm_params:
+      model: gemini/gemini-3.1-flash-lite
+      api_key: os.environ/GEMINI_API_KEY
+      timeout: 60
+  # Groq (ADR-007, item 6): plano gratuito, sem cartão. Não treina com os pedidos e, por padrão,
+  # não guarda. Mesmo assim é nuvem: SÓ DADO PÚBLICO. O GPT-OSS, modelo aberto da OpenAI.
+  # Os Llama (3.1 8B e 3.3 70B) deram 404 no plano gratuito desta conta (14/12).
+  - model_name: nuvem-aberta-gpt
+    litellm_params:
+      model: groq/openai/gpt-oss-20b
+      api_key: os.environ/GROQ_API_KEY
+      timeout: 60
+
+router_settings:
+  fallbacks:
+    - rag-resposta: ["rag-resposta-notebook"]
+  num_retries: 0        # falhou, vai para o notebook; não insiste no PC
+  allowed_fails: 1      # uma falha já tira o PC da fila por um tempo...
+  cooldown_time: 120    # ...2 min, para as próximas perguntas não esperarem o tempo limite
+
+litellm_settings:
+  turn_off_message_logging: true   # log sem corpo (L5): nunca a pergunta nem a resposta
+  drop_params: true
+  telemetry: false
+  # Porteiro do pedido (bloco 4): só nomes lógicos e campos conhecidos; o resto vira 400.
+  callbacks: porteiro_pedido.porteiro
+
+general_settings:
+  master_key: os.environ/LITELLM_MASTER_KEY   # sem ela, 401
