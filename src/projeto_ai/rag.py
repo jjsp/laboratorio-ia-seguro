@@ -41,7 +41,11 @@ def pedacos(arquivo: str) -> list[dict]:
     """
     if arquivo not in FONTES:
         raise ValueError(f"{arquivo} não está na lista de fontes aprovadas")
-    texto = (RAIZ / arquivo).read_text(encoding="utf-8")
+    return fatiar(arquivo, (RAIZ / arquivo).read_text(encoding="utf-8"))
+
+
+def fatiar(arquivo: str, texto: str) -> list[dict]:
+    """O corte em si, sem conferir a lista: o segundo cérebro (cerebro.py) usa o mesmo, com a lista dele."""
     texto = re.sub(r"<details>.*?</details>", "", texto, flags=re.S)  # respostas escondidas
 
     partes = re.split(r"^(#{1,3} .*)$", texto, flags=re.M)

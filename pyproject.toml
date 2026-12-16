@@ -3,6 +3,7 @@ name = "projeto-ai"
 version = "0.1.0"
 requires-python = ">=3.14"
 dependencies = [
+    "mcp==2.3.0",
     "psycopg2-binary>=2.9.13",
     "python-dotenv>=1.2.4",
 ]
@@ -10,3 +11,8 @@ dependencies = [
 [build-system]
 requires = ["uv_build>=0.9,<0.14"]
 build-backend = "uv_build"
+
+[tool.uv]
+# Quarentena de versão (Fase 4, 15/12/2026): o uv só aceita pacotes publicados antes desta data,
+# para toda a árvore de dependências. Avançar a data é uma decisão consciente, ao atualizar algo.
+exclude-newer = "2026-11-30T00:00:00Z"

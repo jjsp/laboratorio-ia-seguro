@@ -46,8 +46,9 @@ E toda aula termina com **Como seria numa empresa**, porque o objetivo também �
 | [07 · Tratando riscos](aula-07-tratando-riscos.md) | Eliminar, mitigar, transferir ou aceitar: os casos do Tabnine e do Claude Code, e treino × contexto | Todas (referência) | ✅ |
 | [08 · RAG local](aula-08-rag-local.md) | Curadoria, prova com gabarito, embeddings, pedaços, pgvector e usuário só de leitura | Fase 2 | ✅ |
 | [09 · Gateway e nuvem](aula-09-gateway.md) | Uma porta para vários modelos: o PC atrás de três travas, a cadeia de suprimentos do gateway, o porteiro de pedido, a nuvem sem cartão e a regra `sensivel` | Fase 3 | ✅ |
+| [10 · Agentes e MCP](aula-10-agentes-mcp.md) | Do modelo que responde ao modelo que age: o servidor MCP só de leitura, a barreira no banco e a injeção que tenta virar ação | Fase 4 | em construção |
 | [Glossário](glossario.md) | Todos os termos, em uma linha cada | — | cresce sempre |
 
-**Ordem sugerida:** 00 → 01 → 02 → 03 → 04 → 05 → 06 → 07 → 08 → 09. As aulas 06 e 07 podem vir logo depois da 02, se você quiser ver a segurança de uma vez.
+**Ordem sugerida:** 00 → 01 → 02 → 03 → 04 → 05 → 06 → 07 → 08 → 09 → 10. As aulas 06 e 07 podem vir logo depois da 02, se você quiser ver a segurança de uma vez.
 
 **A cada fase nova** entra uma aula aqui, no mesmo formato. Ela cresce uma seção por passo e fecha junto com a fase.
