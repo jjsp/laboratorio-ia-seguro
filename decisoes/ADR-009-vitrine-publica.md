@@ -35,6 +35,7 @@ A separação entre dado público e dado pessoal é o ponto forte do laboratóri
 - `CLAUDE.md` deste repositório e o da raiz.
 - `infra/pc-windows/` (regra do Tailscale, Caddyfile, passo a passo do Windows) e `seguranca/inventario.md` (versões, portas e IPs, tudo junto, é um mapa para quem quer atacar).
 - `seguranca/avaliacao-2026-12-01.md`: lacunas de segurança abertas.
+- **Trecho de lacuna aberta dentro de um arquivo que entra** (16/12/2026): envolvido por ``, o trecho é retirado pelo `montar_vitrine.py`. Um aviso de risco residual no formato das ADRs (⚠️ seguido do título em negrito) fora dos marcadores trava a varredura (falha fechada).
 - `scripts/rotinas/`: rotinas pessoais (finanças, treino).
 - Qualquer `.env`, qualquer coisa do segundo cérebro (pasta privada).
 - Nome de cliente ou de empregador, em qualquer arquivo.
