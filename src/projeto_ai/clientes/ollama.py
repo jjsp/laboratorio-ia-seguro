@@ -8,8 +8,8 @@ import json
 import urllib.error
 import urllib.request
 
-from projeto_ai.config import motor as endereco_do_motor
-from projeto_ai.config import ollama_url
+from projeto_ai.base.config import motor as endereco_do_motor
+from projeto_ai.base.config import ollama_url
 
 
 def _post(caminho: str, corpo: dict, timeout: int = 600, motor: str = "notebook") -> dict:

@@ -18,7 +18,8 @@ from dotenv import dotenv_values
 from mcp.client.session import ClientSession
 from mcp.client.stdio import StdioServerParameters, stdio_client
 
-from projeto_ai import mcp_rag, rag
+from projeto_ai import rag
+from projeto_ai.ferramentas import mcp_rag
 
 RAIZ = Path(__file__).resolve().parents[1]
 resultados: list[tuple[bool, str]] = []
@@ -39,7 +40,7 @@ def fontes_devolvidas(saida: str) -> list[str]:
 
 
 async def pelo_protocolo() -> None:
-    params = StdioServerParameters(command=sys.executable, args=["-m", "projeto_ai.mcp_rag"], cwd=str(RAIZ))
+    params = StdioServerParameters(command=sys.executable, args=["-m", "projeto_ai.ferramentas.mcp_rag"], cwd=str(RAIZ))
     async with stdio_client(params) as (leitura, escrita):
         async with ClientSession(leitura, escrita) as s:
             await s.initialize()
@@ -140,8 +141,8 @@ def fora_do_protocolo() -> None:
     conn.close()
 
     # 12. Segredos: o processo do MCP não carrega o .env da raiz (senha do juan, chaves).
-    sondagem = ("import os, sys, projeto_ai.mcp_rag; "
-                "print(int('projeto_ai.config' in sys.modules), int(bool(os.environ.get('DB_PASSWORD'))))")
+    sondagem = ("import os, sys, projeto_ai.ferramentas.mcp_rag; "
+                "print(int('projeto_ai.base.config' in sys.modules), int(bool(os.environ.get('DB_PASSWORD'))))")
     out = subprocess.run([sys.executable, "-c", sondagem], cwd=RAIZ, capture_output=True, text=True,
                          env={"PATH": "/usr/bin:/bin", "HOME": str(Path.home())}).stdout.split()
     caso(out == ["0", "0"], "12. O MCP não carrega os segredos da raiz", str(out))

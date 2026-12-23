@@ -46,6 +46,9 @@ litellm_settings:
   telemetry: false
   # Porteiro do pedido (bloco 4): só nomes lógicos e campos conhecidos; o resto vira 400.
   callbacks: porteiro_pedido.porteiro
+  # Painel de chamadas (ADR-011): Langfuse local, só metadados, nunca o corpo (turn_off_message_logging).
+  success_callback: ["langfuse"]
+  failure_callback: ["langfuse"]
 
 general_settings:
   master_key: os.environ/LITELLM_MASTER_KEY   # sem ela, 401

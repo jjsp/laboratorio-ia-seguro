@@ -22,6 +22,13 @@ Com o Gemini no gateway, um programa pode mandar texto para a nuvem só trocando
 ## Prova (14/12/2026)
 `scripts/testar_sensivel.py`: 6/6. Recusa pelo motivo certo (a mensagem da regra) o texto sensível inventado sem rótulo para a nuvem, rotulado para a nuvem e para `rag-resposta` (PC primeiro), e o rótulo inventado. Os dois controles passam: sensível só no notebook (respondido pelo notebook) e público na nuvem (respondido pelo Gemini). **Teste do teste:** com a regra desligada por um minuto, os 3 casos de recusa deram ❌ e o script terminou com erro; religada, 6/6.
 
+## Achado e correção (16/12/2026, Fase 5)
+Estudando a contagem de tokens, a Fase 5 achou **três rotas do LiteLLM que mandavam o texto ao Google sem passar pelo porteiro**: `/utils/token_counter?call_endpoint=true`, `/v1beta/models/{nome}:countTokens` e `/models/{nome}:countTokens`. Elas não são chamadas de modelo, então o gancho do porteiro não rodava, e a regra `sensivel` não via esse caminho. No teste, saiu só uma frase pública inventada.
+
+**Correção:** o porteiro passou a fechar também as **rotas**, por lista do que é permitido. Uma guarda fica na frente do servidor inteiro e só deixa passar `/v1/chat/completions`, `/chat/completions`, os dois caminhos de saúde e `/utils/token_counter` sem `call_endpoint`, que dá só a estimativa local. O resto dá 404. Filtrar só o roteador não bastou, porque o LiteLLM monta algumas rotas sob demanda. Prova: `scripts/provar_teto_e_rotas.py`, 12/12; com a guarda e o teto desligados, 4/12. **Ao atualizar a imagem do LiteLLM, rodar a prova de novo:** a guarda depende de detalhes internos (`app.middleware_stack`).
+
+**Lição:** a regra "olha o destino de fato" precisa valer para **todo caminho** que leva texto para fora, não só para a chamada de modelo. Num produto com 600 rotas, isso só se garante com uma lista curta do que fica aberto.
+
 ## Alternativas consideradas
 - **Rótulo com padrão "público":** mais cômodo, mas esquecer o rótulo mandaria dado para fora. Recusada.
 - **Regra pelo nome lógico** ("nuvem-publica não aceita sensível"): quebra quando aparece um nome novo ou uma volta para a nuvem. Recusada: a regra olha a máquina.

@@ -9,10 +9,10 @@ import sys
 from datetime import datetime
 from pathlib import Path
 
-from projeto_ai.ollama import conversar, processador
+from projeto_ai.clientes.ollama import conversar, processador
 
 RAIZ = Path(__file__).resolve().parent.parent
-PERGUNTAS = json.loads((RAIZ / "scripts" / "perguntas-fase1.json").read_text())
+PERGUNTAS = json.loads((RAIZ / "dados" / "avaliacao" / "perguntas-fase1.json").read_text())
 PROMPT_TEMPERATURA = "Invente um nome para uma marca de café. Responda só o nome."
 
 

@@ -1,6 +1,6 @@
 """Teste de ligação ao PostgreSQL: cria a tabela 'referencias', insere uma frase e lista o conteúdo."""
 
-from projeto_ai.db import get_connection
+from projeto_ai.base.db import get_connection
 
 
 def main() -> None:

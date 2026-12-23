@@ -25,6 +25,16 @@ services:
       - .env # WEBUI_SECRET_KEY (fora do git)
     volumes:
       - open-webui:/app/backend/data
+    # segue como root (o volume é dele), mas sem nenhum poder extra de root
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
 
   litellm:
     # Gateway (ADR-006). Só a imagem oficial, fixada por digest e com a assinatura conferida.

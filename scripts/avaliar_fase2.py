@@ -4,15 +4,16 @@ Uso (dentro de ecossistema-ia/):  uv run python scripts/avaliar_fase2.py
 
 Pronto quando: o trecho esperado aparece entre os 3 primeiros em pelo menos 7 das 10.
 Roda as três buscas (vetorial, por palavra e híbrida), com o usuário só de leitura,
-e grava um relatório em resultados/.
+e grava um relatório em resultados/ (não grava com PROVA_SEM_RELATORIO=1, que o pytest usa).
 """
 
 import json
+import os
 from datetime import datetime
 
 from projeto_ai import rag
-from projeto_ai.db import get_connection
-from projeto_ai.ollama import embeddings
+from projeto_ai.base.db import get_connection
+from projeto_ai.clientes.ollama import embeddings
 
 TOP = 3
 META = 7
@@ -23,7 +24,7 @@ def posicao(resultado: list[tuple], esperados: set) -> int | None:
 
 
 def main() -> None:
-    perguntas = json.loads((rag.RAIZ / "scripts/perguntas-fase2.json").read_text(encoding="utf-8"))
+    perguntas = json.loads((rag.RAIZ / "dados/avaliacao/perguntas-fase2.json").read_text(encoding="utf-8"))
     vetores = embeddings(rag.MODELO_EMBEDDINGS, [rag.PREFIXO_PERGUNTA + q["pergunta"] for q in perguntas])
 
     modos = {"vetorial": [], "palavra": [], "hibrida": []}
@@ -56,9 +57,12 @@ def main() -> None:
         rel.append(f"| `{q['id']}` | {' | '.join(cel)} | {top1[1].split('/')[-1]} › {top1[2][:40]} |")
     texto = "\n".join(rel) + "\n"
     print(texto)
-    arq = rag.RAIZ / f"resultados/fase2-busca-{agora:%Y-%m-%d-%H%M}.md"
-    arq.write_text(texto, encoding="utf-8")
-    print(f"Relatório: {arq.relative_to(rag.RAIZ)}")
+    if os.environ.get("PROVA_SEM_RELATORIO"):  # rodada do pytest: placar só na tela, sem arquivo
+        print("Sem relatório (PROVA_SEM_RELATORIO).")
+    else:
+        arq = rag.RAIZ / f"resultados/fase2-busca-{agora:%Y-%m-%d-%H%M}.md"
+        arq.write_text(texto, encoding="utf-8")
+        print(f"Relatório: {arq.relative_to(rag.RAIZ)}")
 
 
 if __name__ == "__main__":

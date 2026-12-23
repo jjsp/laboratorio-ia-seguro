@@ -32,7 +32,7 @@ FORA_DA_BASE = [
 def main() -> None:
     motor = sys.argv[1] if len(sys.argv) > 1 else "notebook"
     modelo = rag.MODELOS_POR_MOTOR[motor]
-    perguntas = json.loads((rag.RAIZ / "scripts/perguntas-fase2.json").read_text(encoding="utf-8"))
+    perguntas = json.loads((rag.RAIZ / "dados/avaliacao/perguntas-fase2.json").read_text(encoding="utf-8"))
     perguntas += FORA_DA_BASE
     agora = datetime.now()
     rel = [f"# Fase 2 · Prova das respostas ({agora:%d/%m/%Y %H:%M})", "",

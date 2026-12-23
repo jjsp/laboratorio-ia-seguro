@@ -7,8 +7,8 @@ Ela é chamada por agentes na nuvem (Claude Code, Antigravity), por isso:
 - transporte stdio: o agente abre este programa como processo filho; não há porta (ADR-001);
 - usuário de banco só dele (`rag_mcp`), com SELECT apenas em `rag_pedacos`: a barreira contra
   dado sensível fica no banco, não só no código (infra/sql/fase4-1-usuario-mcp.sql);
-- segredos só dele (infra/mcp/.env). De propósito, este módulo NÃO importa `projeto_ai.config`
-  nem `projeto_ai.ollama`, que carregam o .env da raiz (senha do juan, chave do gateway, chave do PC);
+- segredos só dele (infra/mcp/.env). De propósito, este módulo NÃO importa `projeto_ai.base.config`
+  nem `projeto_ai.clientes.ollama`, que carregam o .env da raiz (senha do juan, chave do gateway, chave do PC);
 - o vetor da pergunta é feito no Ollama do notebook (127.0.0.1), fixo no código: nunca no PC nem na nuvem;
 - os trechos voltam marcados como DADO, nunca como instrução (SAIF Prompt Injection);
 - cada chamada fica num log local, com a pergunta inteira (SAIF Agent Observability);
@@ -17,7 +17,7 @@ Ela é chamada por agentes na nuvem (Claude Code, Antigravity), por isso:
   É um alarme, não um muro: uma ordem parafraseada passa. O muro são as permissões acima.
 
 Uso: não se roda à mão. O agente o abre com
-    uv run --directory <ecossistema-ia> python -m projeto_ai.mcp_rag
+    uv run --directory <ecossistema-ia> python -m projeto_ai.ferramentas.mcp_rag
 """
 
 import json

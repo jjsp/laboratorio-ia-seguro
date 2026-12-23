@@ -1,0 +1,147 @@
+<!doctype html><html lang="pt-BR"><meta charset="utf-8"><title>Mapa: __TITULO__</title>
+<!-- Modelo do scripts/mapa.py: o script injeta título e dados. Não abre nada de fora. -->
+<style>
+body{margin:0;overflow:hidden;color:#cfe;font:12px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+ background:#040907 radial-gradient(ellipse at 50% 45%,#10231b 0,#040907 75%)}
+#hex{position:fixed;inset:0;opacity:.06;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='49' viewBox='0 0 28 49'%3E%3Cpath fill='%23cfe' d='M13.99 9.25l13 7.5v15l-13 7.5L1 31.75v-15l12.99-7.5zM3 17.9v12.7l10.99 6.34 11-6.35V17.9l-11-6.34L3 17.9zM0 15l12.98-7.5V0h-2v6.35L0 12.69v2.3zm0 18.5L12.98 41v8h-2v-6.85L0 35.81v-2.3zM15 0v7.5L27.99 15H28v-2.31h-.01L17 6.35V0h-2zm0 49v-8l12.99-7.5H28v2.31h-.01L17 42.15V49h-2z'/%3E%3C/svg%3E")}
+canvas{position:fixed;inset:0}
+#bar{position:fixed;top:14px;left:16px;right:16px;display:flex;gap:8px;align-items:center;z-index:2}
+.bt,#q{background:rgba(8,18,14,.85);color:#8fb;border:1px solid #24392f;padding:7px 12px;font:inherit;letter-spacing:.14em;text-transform:uppercase}
+.bt{cursor:pointer}.bt:hover{color:#fff}.bt.on{color:#fff;border-color:#8fb;box-shadow:0 0 10px #8fb5}
+#q{text-transform:none;letter-spacing:0;width:220px;color:#cfe}
+#nome{color:#fff;letter-spacing:.2em;margin-right:8px}#stats{margin-left:auto;color:#5d8a76}
+#info{position:fixed;top:62px;right:16px;width:300px;max-height:calc(100vh - 90px);overflow:auto;display:none;z-index:2;
+ background:rgba(6,14,11,.9);border:1px solid #22362d;padding:14px;backdrop-filter:blur(4px)}
+#info .tit{color:#5d8a76;letter-spacing:.18em;font-size:10px}#info h2{margin:6px 0 8px;font-size:16px;color:#fff;word-break:break-word}
+.tags span{border:1px solid;padding:1px 7px;border-radius:9px;margin-right:6px;font-size:10px}
+dl{display:grid;grid-template-columns:auto 1fr;gap:5px 10px;margin:14px 0}dt{color:#5d8a76}dd{margin:0;text-align:right;word-break:break-all}
+h4{color:#5d8a76;letter-spacing:.15em;font-size:10px;margin:14px 0 4px;font-weight:normal}
+#info a{display:block;color:#bde;cursor:pointer;padding:2px 0;text-decoration:none}#info a:hover{color:#fff}
+.nada{color:#3d5c4f;margin:0}.desc{color:#9bb;line-height:1.4}.bts{display:flex;gap:6px;margin-top:14px;flex-wrap:wrap}.bts .bt{padding:5px 8px;font-size:10px}
+#dica{position:fixed;left:16px;bottom:12px;color:#3d5c4f;font-size:11px}
+</style>
+<div id="hex"></div><canvas id="c"></canvas>
+<div id="bar"><b id="nome">__TITULO__</b><button class="bt" data-m="disco">Disco</button><button class="bt on" data-m="forca">Força</button><button class="bt" data-m="aneis">Anéis</button>
+<button class="bt" id="tudo">Recolher tudo</button><input id="q" placeholder="buscar nota… (Enter vai até ela)"><span id="stats"></span></div>
+<div id="info"></div><div id="dica">clique: detalhes · duplo clique na pasta: recolher/expandir · arrastar: mover · roda: zoom · Esc: fechar</div>
+<script>
+const D=__DADOS__;
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $=id=>document.getElementById(id),cv=$('c'),cx=cv.getContext('2d'),dpr=devicePixelRatio||1;let W,H;
+function tam(){W=innerWidth;H=innerHeight;cv.width=W*dpr;cv.height=H*dpr;cv.style.width=W+'px';cv.style.height=H+'px'}tam();onresize=tam;
+const PAL=['#ffb347','#ffe066','#7fe7ff','#e6f4ff','#8dffb0','#ff8a65','#c9a7ff','#5ad1c9','#ff6fa8','#b8f35a'];
+const grupos=[...new Set(D.nos.map(n=>n.grupo))],cor=g=>PAL[Math.max(0,grupos.indexOf(g))%PAL.length];
+// cada pasta vira um hub (hexágono); as notas orbitam a pasta onde estão
+const hubs=new Map();
+function hub(dir){if(hubs.has(dir))return hubs.get(dir);const p=dir?dir.split('/'):[];
+ const h={hub:1,dir,nome:dir?p[p.length-1]:D.titulo,prof:p.length,grupo:p[0]||'(raiz)',filhos:[],notas:[],total:0,col:false,x:0,y:0,vx:0,vy:0,tx:0,ty:0};
+ hubs.set(dir,h);if(dir){h.pai=hub(p.slice(0,-1).join('/'));h.pai.filhos.push(h)}return h}
+const raiz=hub('');
+const N=D.nos.map(n=>({...n,x:0,y:0,vx:0,vy:0,tx:0,ty:0,sai:[],entra:[]}));
+D.ligas.forEach(([a,b])=>{N[a].sai.push(N[b]);N[b].entra.push(N[a])});
+N.forEach(n=>{const k=n.caminho.lastIndexOf('/');n.pai=hub(k<0?'':n.caminho.slice(0,k));n.pai.notas.push(n);
+ for(let h=n.pai;h;h=h.pai)h.total++;n.r=2.4+Math.sqrt(n.sai.length+n.entra.length)*1.5});
+const HB=[...hubs.values()],TODOS=[...HB,...N];HB.forEach(h=>h.r=9+Math.sqrt(h.total)*2.2);
+$('stats').textContent=`${N.length} notas · ${D.ligas.length} ligações · ${HB.length} pastas`;
+const tampa=n=>{let t=null;for(let h=n.pai;h;h=h.pai)if(h.col)t=h;return t}; // pasta recolhida mais alta acima de n
+const dentro=(n,h)=>{for(let p=n.pai;p;p=p.pai)if(p===h)return true;return false};
+let modo='forca',cam={x:0,y:0,z:1},sel=null,hov=null,busca='',arr=null,pan=null,mexeu=false,ini=null;
+
+function aneis(){ // árvore radial: cada nível de pasta é um anel
+ const fol=[];(function dfs(h){if(h.col&&h!==raiz){fol.push(h);return}fol.push(...h.notas);h.filhos.forEach(dfs)})(raiz);
+ const R=Math.max(140,fol.length*1.6);
+ fol.forEach((n,i)=>{n.ang=i/fol.length*2*Math.PI;const p=n.hub?n.prof:n.pai.prof+1;n.tx=Math.cos(n.ang)*p*R;n.ty=Math.sin(n.ang)*p*R});
+ (function med(h){if(h.col&&h!==raiz)return h.ang;let sx=0,sy=0;
+  [...h.notas.map(n=>n.ang),...h.filhos.map(med)].forEach(a=>{sx+=Math.cos(a);sy+=Math.sin(a)});
+  h.ang=Math.atan2(sy,sx);h.tx=Math.cos(h.ang)*h.prof*R;h.ty=Math.sin(h.ang)*h.prof*R;return h.ang})(raiz)}
+function flor(h){ // notas da pasta em anéis em volta do hexágono; devolve o raio externo
+ let i=0,k=0,ext=h.r;const ns=h.col?[]:h.notas;
+ while(i<ns.length){const raio=h.r+14+k*13,cap=Math.floor(2*Math.PI*raio/13),m=Math.min(cap,ns.length-i);
+  for(let j=0;j<m;j++,i++){const a=j/m*2*Math.PI+k*.5;ns[i].dx=Math.cos(a)*raio;ns[i].dy=Math.sin(a)*raio}ext=raio;k++}return ext}
+function disco(){ // cada pasta é uma flor; as flores seguem uma espiral
+ const fl=HB.filter(h=>!tampa(h)&&(h.col||h.notas.length)).sort((a,b)=>a.dir.localeCompare(b.dir));
+ const ext=fl.map(flor),S=Math.max(...ext,20)*1.5+20;
+ fl.forEach((h,i)=>{const r=S*Math.sqrt(i),a=i*2.39996;h.tx=Math.cos(a)*r;h.ty=Math.sin(a)*r;
+  if(!h.col)h.notas.forEach(n=>{n.tx=h.tx+n.dx;n.ty=h.ty+n.dy})});
+ (function med(h){if(fl.includes(h))return h;const c=h.filhos.map(med).filter(Boolean);if(!c.length)return null;
+  h.tx=c.reduce((s,f)=>s+f.tx,0)/c.length;h.ty=c.reduce((s,f)=>s+f.ty,0)/c.length;return h})(raiz)}
+function forca(){ // shortcut: repulsão O(n²), basta para algumas centenas de nós; acima disso usar grade espacial
+ const vis=TODOS.filter(n=>!tampa(n));
+ for(const a of vis)for(const b of vis){if(a===b)continue;const dx=a.x-b.x,dy=a.y-b.y,d2=dx*dx+dy*dy+.01;
+  if(d2<90000){const f=(a.hub&&b.hub?3000:500)/d2/Math.sqrt(d2);a.vx+=dx*f;a.vy+=dy*f}}
+ const mola=(a,b,L,k)=>{const dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy)+.01,f=(d-L)*k/d;a.vx+=dx*f;a.vy+=dy*f;b.vx-=dx*f;b.vy-=dy*f};
+ for(const n of vis)if(n.pai)mola(n,n.pai,n.hub?130:38,.03);
+ for(const[i,j]of D.ligas)if(!tampa(N[i])&&!tampa(N[j]))mola(N[i],N[j],90,.002);
+ for(const n of vis){n.vx-=n.x*.0006;n.vy-=n.y*.0006;if(n!==arr){n.x+=n.vx*=.55;n.y+=n.vy*=.55}}}
+function arrumar(){if(modo==='aneis')aneis();else if(modo==='disco')disco()}
+function passo(){if(modo==='forca')forca();else for(const n of TODOS)if(n!==arr){n.x+=(n.tx-n.x)*.12;n.y+=(n.ty-n.y)*.12}
+ for(const n of TODOS){const t=tampa(n);if(t){n.x=t.x;n.y=t.y}}}
+
+function hexa(x,y,r){cx.beginPath();for(let k=0;k<6;k++){const a=Math.PI/6+k*Math.PI/3;cx.lineTo(x+r*Math.cos(a),y+r*Math.sin(a))}cx.closePath()}
+function rotulo(t,x,y,c,caixa){const z=cam.z,fs=10/z;cx.font=`${fs}px ui-monospace,Menlo,monospace`;const w=cx.measureText(t).width;
+ if(caixa){cx.fillStyle='rgba(6,14,11,.85)';cx.strokeStyle=c;cx.lineWidth=1/z;cx.beginPath();cx.roundRect(x-w/2-6/z,y-fs,w+12/z,fs*1.7,4/z);cx.fill();cx.stroke()}
+ cx.fillStyle=c;cx.textAlign='center';cx.fillText(t,x,y+fs*.25);cx.textAlign='left'}
+function des(){cx.setTransform(dpr,0,0,dpr,0,0);cx.clearRect(0,0,W,H);cx.setTransform(dpr*cam.z,0,0,dpr*cam.z,dpr*cam.x,dpr*cam.y);
+ const z=cam.z,foco=sel&&!sel.hub?new Set([sel,...sel.sai,...sel.entra]):null;
+ const casa=n=>busca&&((n.titulo||n.nome)+' '+(n.caminho||n.dir)).toLowerCase().includes(busca);
+ const fraco=n=>(foco&&!foco.has(n))||(sel&&sel.hub&&n!==sel&&!dentro(n,sel))||(busca&&!casa(n));
+ const vis=TODOS.filter(n=>!tampa(n));
+ cx.lineWidth=1/z;
+ for(const n of vis)if(n.pai){cx.globalAlpha=fraco(n)?.04:.16;cx.strokeStyle=cor(n.grupo);cx.beginPath();cx.moveTo(n.x,n.y);cx.lineTo(n.pai.x,n.pai.y);cx.stroke()}
+ for(const[i,j]of D.ligas){const a=N[i],b=N[j];let c='#cfe',al=.13;
+  if(sel===a){c='#7fe7ff';al=.9}else if(sel===b){c='#ffb347';al=.9}else if(sel)al=.03;
+  cx.globalAlpha=al;cx.strokeStyle=c;cx.beginPath();cx.moveTo(a.x,a.y);cx.lineTo(b.x,b.y);cx.stroke()}
+ for(const n of vis)if(!n.hub){cx.globalAlpha=fraco(n)?.15:1;const c=cor(n.grupo);cx.shadowColor=c;cx.shadowBlur=n===sel||n===hov?18:8;
+  cx.fillStyle=c;cx.beginPath();cx.arc(n.x,n.y,n===hov?n.r*1.6:n.r,0,7);cx.fill()}
+ cx.shadowBlur=0;
+ for(const h of vis)if(h.hub){const c=cor(h.grupo);cx.globalAlpha=fraco(h)?.25:1;
+  cx.shadowColor=c;cx.shadowBlur=h===sel||h===hov?24:12;hexa(h.x,h.y,h.r);cx.fillStyle='#08120e';cx.fill();
+  cx.lineWidth=(h===sel?2.5:1.5)/z;cx.strokeStyle=c;cx.setLineDash(h.col?[3/z,3/z]:[]);cx.stroke();cx.setLineDash([]);cx.shadowBlur=0;
+  hexa(h.x,h.y,h.r*.45);cx.fillStyle=c;cx.globalAlpha*=.5;cx.fill();cx.globalAlpha=fraco(h)?.25:1;
+  const t=`${h.prof===1?h.nome.toUpperCase():h.nome} · ${h.total}${h.col?' +':''}`;
+  if(h.prof<=1||z>.8||h===sel||h===hov||casa(h))rotulo(t,h.x,h.y+h.r+12/z,h.prof<=1?c:'#cfe',h.prof<=1)}
+ for(const n of vis)if(!n.hub&&(n===sel||n===hov||casa(n)||(foco&&foco.has(n))||z>2)){cx.globalAlpha=fraco(n)?.3:1;
+  cx.font=`${11/z}px ui-monospace,Menlo,monospace`;cx.fillStyle='#eaf6f0';cx.fillText(n.titulo,n.x+n.r+4/z,n.y+3/z)}
+ cx.globalAlpha=1}
+(function loop(){passo();des();requestAnimationFrame(loop)})();
+
+const mundo=e=>({x:(e.clientX-cam.x)/cam.z,y:(e.clientY-cam.y)/cam.z});
+const achar=p=>{const v=TODOS.filter(n=>!tampa(n));return v.find(n=>n.hub&&Math.hypot(n.x-p.x,n.y-p.y)<n.r+3/cam.z)||v.find(n=>!n.hub&&Math.hypot(n.x-p.x,n.y-p.y)<n.r+5/cam.z)};
+function enquadrar(){const v=TODOS.filter(n=>!tampa(n)),xs=v.map(n=>modo==='forca'?n.x:n.tx),ys=v.map(n=>modo==='forca'?n.y:n.ty);
+ const x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);
+ cam.z=Math.min(W/(x1-x0+160),(H-80)/(y1-y0+160),1.6);cam.x=W/2-(x0+x1)/2*cam.z;cam.y=H/2+30-(y0+y1)/2*cam.z}
+function centrar(n){cam.x=W/2-n.x*cam.z;cam.y=H/2-n.y*cam.z}
+function alterna(h){h.col=!h.col;if(!h.col)TODOS.forEach(n=>{if(dentro(n,h)){n.x=h.x+(Math.random()-.5)*40;n.y=h.y+(Math.random()-.5)*40}});
+ arrumar();$('tudo').textContent=HB.some(h=>h.col)?'Expandir tudo':'Recolher tudo';if(sel===h)mostra(h)}
+cv.onmousedown=e=>{mexeu=false;ini={x:e.clientX,y:e.clientY};const n=achar(mundo(e));if(n)arr=n;else pan={x:e.clientX-cam.x,y:e.clientY-cam.y}};
+onmousemove=e=>{if(ini&&Math.hypot(e.clientX-ini.x,e.clientY-ini.y)>4)mexeu=true;const p=mundo(e);if(arr){arr.x=arr.tx=p.x;arr.y=arr.ty=p.y;arr.vx=arr.vy=0}
+ else if(pan){cam.x=e.clientX-pan.x;cam.y=e.clientY-pan.y}else{hov=achar(p)||null;cv.style.cursor=hov?'pointer':'default'}};
+onmouseup=e=>{if(e.target===cv&&!mexeu){const n=achar(mundo(e));if(n)mostra(n);else fechar()}arr=null;pan=null;ini=null};
+cv.ondblclick=e=>{const n=achar(mundo(e));if(n&&n.hub&&n!==raiz)alterna(n)};
+cv.onwheel=e=>{e.preventDefault();const f=e.deltaY<0?1.12:.89,p=mundo(e);cam.z*=f;cam.x=e.clientX-p.x*cam.z;cam.y=e.clientY-p.y*cam.z};
+function caminho(n){return D.titulo+'/'+(n.hub?n.dir:n.caminho)}
+function mostra(n){sel=n;const p=$('info'),c=cor(n.grupo);p.style.display='block';
+ const lista=(t,a)=>`<h4>${t} · ${a.length}</h4>`+(a.length?a.map(m=>`<a data-i="${m.id}">${esc(m.titulo)}</a>`).join(''):'<p class="nada">nenhuma</p>');
+ const tag=`<div class="tags"><span style="color:${c};border-color:${c}">${esc(n.grupo)}</span><span style="color:#5d8a76">${n.hub?'pasta':'markdown'}</span></div>`;
+ p.innerHTML=n.hub?`<div class="tit">◆ PASTA ATIVA</div><h2>${esc(n.nome)}</h2>${tag}
+  <dl><dt>Caminho</dt><dd>${esc(caminho(n))}</dd><dt>Notas</dt><dd>${n.total}</dd><dt>Subpastas</dt><dd>${n.filhos.length}</dd></dl>
+  ${lista('Notas aqui',n.notas)}<div class="bts">${n===raiz?'':`<button class="bt" id="b-col">${n.col?'Expandir':'Recolher'}</button>`}<button class="bt" id="b-cp">Copiar caminho</button></div>`
+ :`<div class="tit">● NÓ ATIVO</div><h2>${esc(n.titulo)}</h2>${tag}${n.desc?`<p class="desc">${esc(n.desc)}</p>`:''}
+  <dl><dt>Pasta</dt><dd>${esc(n.pai.dir||'/')}</dd><dt>Tamanho</dt><dd>${(n.tamanho/1024).toFixed(1)} KB</dd><dt>Modificado</dt><dd>${esc(n.data)}</dd></dl>
+  ${lista('Aponta para',n.sai)}${lista('Referenciado por',n.entra)}
+  <div class="bts"><a class="bt" href="${esc(encodeURI(n.caminho))}" target="_blank">Abrir arquivo</a><button class="bt" id="b-cp">Copiar caminho</button></div>`}
+function fechar(){sel=null;$('info').style.display='none'}
+$('info').onclick=e=>{const a=e.target.closest('a[data-i]');if(a){const m=N[+a.dataset.i];for(let h=m.pai;h;h=h.pai)if(h.col)alterna(h);centrar(m);mostra(m)}
+ if(e.target.id==='b-col')alterna(sel);
+ if(e.target.id==='b-cp'){const t=caminho(sel);(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>e.target.textContent='Copiado ✓',()=>prompt('Copie o caminho:',t))}};
+document.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{modo=b.dataset.m;document.querySelectorAll('[data-m]').forEach(x=>x.classList.toggle('on',x===b));
+ TODOS.forEach(n=>{n.vx=n.vy=0});arrumar();enquadrar()});
+$('tudo').onclick=()=>{const abrir=HB.some(h=>h.col);HB.forEach(h=>{if(h!==raiz&&(abrir?h.col:!h.col&&h.prof===1))alterna(h)});enquadrar()};
+$('q').oninput=e=>busca=e.target.value.toLowerCase().trim();
+$('q').onkeydown=e=>{if(e.key==='Enter'&&busca){const m=N.find(n=>(n.titulo+' '+n.caminho).toLowerCase().includes(busca));if(m){for(let h=m.pai;h;h=h.pai)if(h.col)alterna(h);centrar(m);mostra(m)}}};
+onkeydown=e=>{if(e.key==='Escape')fechar()};
+// posição inicial: os anéis servem de semente para a força
+aneis();TODOS.forEach(n=>{n.x=n.tx+(Math.random()-.5)*10;n.y=n.ty+(Math.random()-.5)*10});
+if(N.length>400){HB.forEach(h=>{if(h.prof===1)h.col=true});$('tudo').textContent='Expandir tudo'}
+for(let k=0;k<150;k++)forca();enquadrar();
+</script></html>

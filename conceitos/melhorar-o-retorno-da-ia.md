@@ -3,8 +3,9 @@
 Fonte: material do curso Google Gen AI Leader (T1b, módulo de grounding/RAG), adaptado e ligado aos testes deste projeto.
 
 ## A ideia central
-**Grounding** é o **objetivo**: ancorar a resposta do modelo em fontes que dá para verificar.
-RAG e fine-tuning são **técnicas** para chegar lá. A engenharia de prompt vem antes das duas, porque é a mais barata.
+- **O que é:** **grounding** é o **objetivo**, ancorar a resposta do modelo em fontes que dá para verificar. RAG e fine-tuning são **técnicas** para chegar lá.
+- **Por que:** o modelo completa o que não sabe com o que parece plausível. Sem fonte, não dá para conferir a resposta.
+- **Como:** começar pela engenharia de prompt, que é a mais barata, e só então passar ao RAG ou ao fine-tuning.
 
 ## Comparação
 
@@ -35,6 +36,6 @@ Regra de bolso: **RAG ensina o que o modelo deve saber. Fine-tuning ensina como 
 
 ## Neste projeto
 - **Prompt:** aplicado desde já, em todas as fases.
-- **RAG:** Fase 2 (local, pgvector) e Fase 3 (comparando modelos locais e de nuvem).
+- **RAG:** em uso desde a Fase 2 (local, pgvector). Na Fase 3, comparamos modelos locais e de nuvem.
 - **Fine-tuning:** **fora do plano por enquanto.** A placa de 4 GB não comporta um treino completo. Uma versão leve (LoRA num modelo pequeno) pode virar um experimento opcional depois da Fase 5, se aparecer um caso que prompt + RAG não resolvam.
 - **Grounding com busca na internet** (ex.: Gemini com Google Search): só com dados públicos, nunca com dados do segundo cérebro.

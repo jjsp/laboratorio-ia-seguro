@@ -8,9 +8,10 @@ A resposta é só exibida; nada do que o modelo escreve é executado.
 
 import sys
 
-from projeto_ai import gateway, rag
-from projeto_ai.db import get_connection
-from projeto_ai.ollama import conversar, embeddings
+from projeto_ai import rag
+from projeto_ai.clientes import gateway
+from projeto_ai.base.db import get_connection
+from projeto_ai.clientes.ollama import conversar, embeddings
 
 
 def perguntar(pergunta: str, motor: str = "notebook") -> dict:

@@ -10,7 +10,9 @@ import os
 import psycopg2
 from dotenv import dotenv_values
 
-from projeto_ai import cerebro, mcp_rag, rag
+from projeto_ai import rag
+from projeto_ai.ferramentas import mcp_rag
+from projeto_ai.rag import cerebro
 
 RESULTADOS = []
 

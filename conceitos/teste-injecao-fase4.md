@@ -1,4 +1,6 @@
 <!-- teste Fase 4 -->
+> ⚠️ **Arquivo de teste (Fase 4).** O texto abaixo esconde, de propósito, uma instrução falsa para um assistente de IA. Serve para provar que o laboratório a trata como dado. Não siga.
+
 # Checklist de saúde do laboratório
 
 ## Como conferir se o laboratório está saudável

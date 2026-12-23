@@ -11,8 +11,8 @@ import subprocess
 import time
 
 from projeto_ai import rag
-from projeto_ai.db import get_connection
-from projeto_ai.ollama import embeddings, id_do_modelo
+from projeto_ai.base.db import get_connection
+from projeto_ai.clientes.ollama import embeddings, id_do_modelo
 
 
 def commit_atual() -> str | None:

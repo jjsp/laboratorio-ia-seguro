@@ -16,3 +16,13 @@ build-backend = "uv_build"
 # Quarentena de versão (Fase 4, 15/12/2026): o uv só aceita pacotes publicados antes desta data,
 # para toda a árvore de dependências. Avançar a data é uma decisão consciente, ao atualizar algo.
 exclude-newer = "2026-11-30T00:00:00Z"
+
+[dependency-groups]
+dev = [
+    "pytest==9.2.0",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = ["pc: precisa do PC Windows ligado (ADR-005 e ADR-010)"]
+addopts = "-ra"

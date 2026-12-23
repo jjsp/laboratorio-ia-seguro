@@ -14,7 +14,7 @@ import sys
 import urllib.error
 import urllib.request
 
-from projeto_ai import gateway
+from projeto_ai.clientes import gateway
 
 SENSIVEL = "Meu saldo fictício é R$ 1.234 e minha consulta inventada é na terça. Responda só: ok"
 PUBLICO = "O que é um gateway de modelos? Responda em uma frase."

@@ -3,7 +3,7 @@
 import psycopg2
 from psycopg2.extensions import connection
 
-from projeto_ai.config import db_config, db_config_leitor
+from projeto_ai.base.config import db_config, db_config_leitor
 
 
 def get_connection(leitor: bool = False) -> connection:

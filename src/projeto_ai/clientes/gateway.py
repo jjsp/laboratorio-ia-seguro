@@ -14,7 +14,7 @@ import time
 import urllib.error
 import urllib.request
 
-from projeto_ai.config import ollama_url
+from projeto_ai.base.config import ollama_url
 
 
 ESPERAS_429 = 2      # quantas vezes esperar quando o provedor diz "limite atingido"

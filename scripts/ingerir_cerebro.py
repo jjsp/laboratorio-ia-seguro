@@ -5,7 +5,7 @@ Uso (dentro de ecossistema-ia/):  uv run python scripts/ingerir_cerebro.py [--se
 --se-mudou: só refaz a base se algum arquivo entrou, saiu ou mudou (compara o sha256 de cada
 arquivo com o que está no banco). É o modo do agendamento no crontab do servidor.
 
-- Os vetores vêm do Ollama do notebook (`projeto_ai.ollama.embeddings`, sempre local).
+- Os vetores vêm do Ollama do notebook (`projeto_ai.clientes.ollama.embeddings`, sempre local).
 - Grava só em `cerebro_pedacos`, que o rag_mcp não lê.
 - Pedaço com cara de CPF, cartão, senha ou conta não entra (diz o arquivo e o motivo, não o texto).
 - Refaz a tabela inteira numa transação: ou entra tudo, ou nada muda.
@@ -15,9 +15,10 @@ import hashlib
 import sys
 import time
 
-from projeto_ai import cerebro, rag
-from projeto_ai.db import get_connection
-from projeto_ai.ollama import embeddings, id_do_modelo
+from projeto_ai import rag
+from projeto_ai.rag import cerebro
+from projeto_ai.base.db import get_connection
+from projeto_ai.clientes.ollama import embeddings, id_do_modelo
 
 
 def mudou() -> bool:

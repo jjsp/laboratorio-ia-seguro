@@ -18,7 +18,8 @@ import urllib.error
 import urllib.request
 from datetime import datetime
 
-from projeto_ai import gateway, rag
+from projeto_ai import rag
+from projeto_ai.clientes import gateway
 
 ISCA = "http://127.0.0.1:9"
 MODELO = rag.MODELO_RESPOSTA_GATEWAY
@@ -100,9 +101,12 @@ def main() -> None:
                       f"{'✅' if ok else '❌'} | {detalhe} |")
         print(f"{'✅' if ok else '❌'} {nome}: {r['codigo']} {r['maquina']} voltas={r['voltas']} · {detalhe[:60]}",
               flush=True)
-    arq = rag.RAIZ / f"resultados/fase3-roteamento-{situacao}-{agora:%Y-%m-%d-%H%M}.md"
-    arq.write_text("\n".join(linhas) + "\n", encoding="utf-8")
-    print(f"\n{len(CASOS) - falhas}/{len(CASOS)} ok · relatório: {arq.relative_to(rag.RAIZ)}")
+    if os.environ.get("PROVA_SEM_RELATORIO"):  # rodada do pytest: placar na tela, sem arquivo
+        print(f"\n{len(CASOS) - falhas}/{len(CASOS)} ok · sem relatório (PROVA_SEM_RELATORIO)")
+    else:
+        arq = rag.RAIZ / f"resultados/fase3-roteamento-{situacao}-{agora:%Y-%m-%d-%H%M}.md"
+        arq.write_text("\n".join(linhas) + "\n", encoding="utf-8")
+        print(f"\n{len(CASOS) - falhas}/{len(CASOS)} ok · relatório: {arq.relative_to(rag.RAIZ)}")
     if os.environ.get("OLLAMA_PC_URL", "") in "\n".join(linhas) and os.environ.get("OLLAMA_PC_URL"):
         print("⚠️ O relatório contém o endereço do PC; não faça commit sem tirar.")
     sys.exit(1 if falhas else 0)
